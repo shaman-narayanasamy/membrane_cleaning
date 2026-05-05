@@ -1,5 +1,20 @@
 # Membrane cleaning repository
 
+> **Legacy provenance repository**
+>
+> This repository is retained as public provenance for the original membrane
+> cleaning metagenomic and metatranscriptomic analysis. Active cleanup and
+> manuscript-ready development has moved to smaller, explicit repositories:
+>
+> - [`multiomics_pipeline`](https://github.com/shaman-narayanasamy/multiomics_pipeline): reusable large-scale metagenomic/metatranscriptomic pipeline.
+> - [`host_phage_linking`](https://github.com/shaman-narayanasamy/host_phage_linking): reusable phage-host linking workflow.
+> - [`phage_uv_resistance`](https://github.com/shaman-narayanasamy/phage_uv_resistance): reusable UV/DNA-damage signature and inStrain SNV module.
+> - [`phage_uv_ecology_analysis`](https://github.com/shaman-narayanasamy/phage_uv_ecology_analysis): manuscript-specific downstream analysis and figures.
+>
+> The code below is not being refactored in place. It remains available to
+> preserve the historical analysis trail and to support migration of reusable
+> pieces into the active repositories.
+
 This repository contains the code related to the membrane cleaning project. It
 covers the following processing/analyses steps:
 1. MAG refinement, selection and de-replication
