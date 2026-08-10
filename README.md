@@ -1,114 +1,37 @@
-# Membrane cleaning repository
+# Membrane cleaning analysis (legacy)
 
-This repository contains the code related to the membrane cleaning project. It
-covers the following processing/analyses steps:
-1. MAG refinement, selection and de-replication
-2. Metatranscriptomics read preprocessing
-3. Metatranscriptomics based differential expression (DE) analysis
+This repository preserves the original membrane-cleaning metagenomics and
+metatranscriptomics workflows for provenance. It is no longer the active
+implementation surface and should not be extended in place.
 
-## Snakemake files
-Snakemake workflows (in the `wofkflows` folder) are used to call the individual
-rules (in the `rules` folder). It also relies on the configuration within the
-various `yml` files in the `config` folder. The `envs` folder contains the
-recipes for the different python conda/mamba virtual environments used in the
-entire workflow.
+## Current replacements
 
-## Launching analysis on high-performance computing (HPC) cluster
-Users can launch the analyis on a slurm-based HPC system using the launcher
-scripts located in the `launcher` folder. The launchers can be executed as
-follows:
-```
-$ launchers/sbatch_<launch_name>.sh
-```
+- [multiomics_pipeline](https://github.com/shaman-narayanasamy/multiomics_pipeline)
+  contains the reusable MG/MT preprocessing, assembly, binning, annotation, and
+  quantification workflows.
+- [host_phage_linking](https://github.com/shaman-narayanasamy/host_phage_linking)
+  contains reusable host-phage linking workflows.
+- [community_uv_response](https://github.com/shaman-narayanasamy/community_uv_response)
+  contains reusable community UV-signature and population-genomics utilities.
+- [phage_uv_ecology_analysis](https://github.com/shaman-narayanasamy/phage_uv_ecology_analysis)
+  is the active PRJEB79569 manuscript-analysis workspace.
 
-To ensure that a given launcher is launching the correct jobs, you can call it
-using the dry-run option: 
-```
-$ launchers/sbatch_<launch_name>.sh --dry-run
-```
+## Preserved contents
 
-If you want to snakemake to recognised completed analysis, you may use the `touch` directive:
-```
-$ launchers/sbatch_<launch_name>.sh --touch
+```text
+config/      historical project and scheduler configuration
+docs/        workflow documentation
+envs/        historical Conda environment definitions
+launchers/   historical SLURM entrypoints
+rules/       Snakemake rule implementations
+scripts/     original analysis notebooks and helper scripts
+workflows/   top-level Snakemake workflows
 ```
 
-If an analysis has been unexpectedly halted or corrupted, snakemake may lock
-the directory. It can be unlocked as follows: 
-```
-$ launchers/sbatch_<launch_name>.sh --unlock
-```
+The checked-in configurations and launchers contain historical cluster paths.
+They are retained to document how the original analysis ran, not as current
+portable entrypoints. New analyses should use the replacement repositories
+above.
 
-## Rendering transcriptomics analysis markdown files
-Given that we are analysing multiple experiments separately, the scripts are designed to be modular, such that the parameters can be adjusted to perform the analysis of the relevant experiment/group. Here is the example of the command:
-```{shell}
-$ quarto render ./scripts/MAG_cycle_metatranscriptomics_analysis.qmd --to html -P mag_id=TI2_MAGScoT_cleanbin_000096 -P cycle_id=1 -P phase_id=initial -o test_output.html --output-dir render
-```
-Accordingly:
-- `mag_id`: can be obtained from the list of MAGs, based on the BAKTA IDs
-- `cycle_id`: range 1-3
-- `phase_id`: "initial", "backflush"
-
-## Configuration
-The `config` folder contains multiple `.yml` configuration files that you can use to set the parameters of 
-various programs used within the snakemake rules.
-
-## Reproducibility
-The `envs` folder contains the `yml` recipes for the conda environments.
-Invoking the workflow in a new (HPC) environment should also install the
-necessary programs before the given rules are executed. Wherever possible, the
-versions of the programs are also maintained. In some rules, Singularity
-container were used instead of conda virtual environments.
-
-## Directory structure
-```
-├── config
-├── docs
-│   └── binning_workflow.pdf
-├── envs
-├── launchers
-├── rules
-│   ├── annotation
-│   │   ├── bakta
-│   │   ├── catbat
-│   ├── binning
-│   │   ├── magscot
-│   │   └── metawrap
-│   ├── dereplication
-│   │   └── drep
-│   ├── metagenomics
-│   │   └── quantification
-│   │       └── salmon
-│   └── metatranscriptomics
-│       ├── preprocessing
-│       └── quantification
-│           └── salmon
-│               └── all
-├── scripts
-└── workflows
-    ├── annotation.smk
-    ├── binning.smk
-    ├── dereplication.smk
-    ├── metagenomics
-    │   └── quantification.smk
-    └── metatranscriptomics
-        ├── preprocessing.smk
-        └── quantification.smk
-```
-
-## Miscellaneous items
-
-### Counting number of bins from each binning method and sample
-
-```{sh}
-# For concoct results
-find [CT]*/bins_not_filtered/concoct.zip -type l -print0 | xargs -0 -I{} sh -c 'echo -n "{}: "; unzip -l "$(readlink -f {})" | grep " files$"' | sed -e 's/:/\t/g' | sed -E 's/ +/\t/g' | cut -f1,4 | sed -e 's:/bins_not_filtered/concoct.zip::g'
-
-# For metabin results
-find [CT]*/bins_not_filtered/metabin.zip -type l -print0 | xargs -0 -I{} sh -c 'echo -n "{}: "; unzip -l "$(readlink -f {})" | grep " files$"' | sed -e 's/:/\t/g' | sed -E 's/ +/\t/g' | cut -f1,4 | sed -e 's:/bins_not_filtered/metabin.zip::g'
-
-# For maxbin results
-find [CT]*/bins_not_filtered/maxbin.zip -type l -print0 | xargs -0 -I{} sh -c 'echo -n "{}: "; unzip -l "$(readlink -f {})" | grep " files$"' | sed -e 's/:/\t/g' | sed -E 's/ +/\t/g' | cut -f1,4 | sed -e 's:/bins_not_filtered/maxbin.zip::g'
-
-## For magscot data
-find [CT]*/magscot_bins -type f -name "*.fasta" -exec sh -c 'echo "$(dirname {}) : $(ls -1 {} | wc -l)"' \; | sort | uniq -c | sed -e 's/:/\t/g' | sed -E 's/ +/\t/g' | sed -e 's:/magscot_bins::g'| cut -f3,2
-```
+Generated outputs, caches, rendered notebooks, scheduler logs, and local
+configuration must remain outside version control.
